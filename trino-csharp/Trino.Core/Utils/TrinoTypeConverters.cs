@@ -166,10 +166,14 @@ public class TrinoTypeConverters
                 return dateTimeParsed;
             case TRINO_INTERVAL_YEAR_TO_MONTH:
                 var intervalYm = value.ToString()!;
-                var separator = intervalYm.IndexOf('-');
-                var years = Convert.ToInt32(intervalYm.Substring(0, separator));
-                var months = Convert.ToInt32(intervalYm.Substring(separator + 1));
-                return new DateTime(years, months, 1);
+                var isNegative = intervalYm.StartsWith("-", StringComparison.Ordinal);
+                var yearMonth = isNegative ? intervalYm.Substring(1) : intervalYm;
+                var separator = yearMonth.IndexOf('-');
+                var years = Convert.ToInt32(yearMonth.Substring(0, separator));
+                var months = Convert.ToInt32(yearMonth.Substring(separator + 1));
+                return isNegative
+                    ? new TrinoIntervalYearToMonth(-years, -months)
+                    : new TrinoIntervalYearToMonth(years, months);
             case TRINO_INTERVAL_DAY_TO_SECOND:
                 var intervalDs = value.ToString()!;
                 var dayToTimeSeparator = intervalDs.IndexOf(' ');
@@ -238,8 +242,9 @@ public class TrinoTypeConverters
             case TRINO_TIMESTAMP:
             case TRINO_TIMESTAMP_WITH_TIME_ZONE:
             case TRINO_DATE:
-            case TRINO_INTERVAL_YEAR_TO_MONTH:
                 return typeof(DateTime);
+            case TRINO_INTERVAL_YEAR_TO_MONTH:
+                return typeof(TrinoIntervalYearToMonth);
             case TRINO_TIME:
             case TRINO_INTERVAL_DAY_TO_SECOND:
                 return typeof(TimeSpan);

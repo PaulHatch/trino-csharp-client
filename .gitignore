@@ -71,3 +71,6 @@ Desktop.ini
 
 # Other diff formats
 *.orig
+
+# macOS folder config file
+.DS_Store

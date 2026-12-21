@@ -16,7 +16,7 @@ public class TrinoIntervalYearToMonth
 
     public override string ToString()
     {
-        return $"{Year}-{Month}";
+        return Year < 0 || Month < 0 ? $"-{-Year}-{-Month}" : $"{Year}-{Month}";
     }
 
     public override bool Equals(object? obj)
