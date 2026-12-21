@@ -239,8 +239,9 @@ public class TrinoTypeConverters
             case TRINO_TIME_WITH_TIME_ZONE:
                 // No time with time zone in C#
                 return typeof(string);
-            case TRINO_TIMESTAMP:
             case TRINO_TIMESTAMP_WITH_TIME_ZONE:
+                return typeof(DateTimeOffset);
+            case TRINO_TIMESTAMP:
             case TRINO_DATE:
                 return typeof(DateTime);
             case TRINO_INTERVAL_YEAR_TO_MONTH:
