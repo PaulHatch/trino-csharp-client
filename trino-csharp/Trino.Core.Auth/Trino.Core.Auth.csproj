@@ -15,7 +15,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Azure.Identity" Version="1.11.4" />
+    <PackageReference Include="Azure.Identity" />
+    <!-- Azure.Identity resolves a System.Text.Json 10.0.x with known advisories (GHSA-mr7c-36pq-2g89, GHSA-jhxf-6qff-p2jg); this raises it to the patched release. -->
+    <PackageReference Include="System.Text.Json" VersionOverride="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

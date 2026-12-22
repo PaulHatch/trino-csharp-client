@@ -36,21 +36,19 @@ public class TrinoParameterCollectionTests
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentNullException))]
     public void Add_NullParameter_ThrowsArgumentNullException()
     {
         var collection = CreateCollection();
 
-        collection.Add(null!);
+        Assert.ThrowsExactly<ArgumentNullException>(() => collection.Add(null!));
     }
 
     [TestMethod]
-    [ExpectedException(typeof(ArgumentException))]
     public void Add_NonParameterObject_ThrowsArgumentException()
     {
         var collection = CreateCollection();
 
-        collection.Add("not a parameter");
+        Assert.ThrowsExactly<ArgumentException>(() => collection.Add("not a parameter"));
     }
 
     [TestMethod]

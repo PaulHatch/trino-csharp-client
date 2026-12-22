@@ -6,5 +6,6 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>trino;sql;database;client</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <NuGetAuditMode>all</NuGetAuditMode>
   </PropertyGroup>
 </Project>

@@ -392,7 +392,7 @@ public class TestTypes
             Assert.AreEqual("big_decimal_column", tableWithSchema.Columns[8].ToString());
 
             // Test big decimal extraction fails at this scale
-            Assert.ThrowsException<OverflowException>(() => ((TrinoBigDecimal)idr.GetValue(8)).ToDecimal());
+            Assert.ThrowsExactly<OverflowException>(() => ((TrinoBigDecimal)idr.GetValue(8)).ToDecimal());
 
             Assert.AreEqual(typeof(Boolean), idr.GetValue(9).GetType());
             Assert.AreEqual(true, idr.GetValue(9));
