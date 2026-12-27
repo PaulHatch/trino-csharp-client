@@ -42,6 +42,37 @@ public class TrinoTypeConvertersTests
     }
 
     [TestMethod]
+    [DataRow("+05:30", 5, 30)]
+    [DataRow("-05:00", -5, 0)]
+    [DataRow("-03:30", -3, -30)]
+    [DataRow("-00:30", 0, -30)]
+    [DataRow("UTC", 0, 0)]
+    public void ConvertTimestampWithTimeZoneOffset(string zone, int expectedHours, int expectedMinutes)
+    {
+        var result = TrinoTypeConverters.ConvertToTrinoTypeFromJson(
+            $"2025-04-03 12:30:45.123 {zone}", "timestamp(3) with time zone");
+
+        Assert.AreEqual(
+            new DateTimeOffset(2025, 4, 3, 12, 30, 45, 123, new TimeSpan(expectedHours, expectedMinutes, 0)),
+            result);
+        Assert.AreEqual(new TimeSpan(expectedHours, expectedMinutes, 0), ((DateTimeOffset)result!).Offset);
+    }
+
+    [TestMethod]
+    [DataRow("2 01:02:03.456", false, 2, 1)]
+    [DataRow("-2 01:02:03.456", true, 2, 1)]
+    [DataRow("0 01:02:03.456", false, 0, 1)]
+    [DataRow("-0 01:02:03.456", true, 0, 1)]
+    public void ConvertIntervalDayToSecond(string value, bool negative, int days, int hours)
+    {
+        var magnitude = new TimeSpan(days, hours, 2, 3, 456);
+
+        Assert.AreEqual(
+            negative ? magnitude.Negate() : magnitude,
+            TrinoTypeConverters.ConvertToTrinoTypeFromJson(value, "interval day to second"));
+    }
+
+    [TestMethod]
     [DataRow("NaN", double.NaN)]
     [DataRow("Infinity", double.PositiveInfinity)]
     [DataRow("-Infinity", double.NegativeInfinity)]

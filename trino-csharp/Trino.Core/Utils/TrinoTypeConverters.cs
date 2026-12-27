@@ -162,9 +162,14 @@ public class TrinoTypeConverters
                     {
                         throw new TrinoException($"Could not parse timezone in timestamp: {value}");
                     }
-                    var offsetHours = int.Parse(offsetMatch.Groups[1].Value, CultureInfo.InvariantCulture);
+                    // The sign applies to the minutes as well as the hours, and is lost from "-00" once parsed.
+                    var offsetHours = Math.Abs(int.Parse(offsetMatch.Groups[1].Value, CultureInfo.InvariantCulture));
                     var offsetMinutes = int.Parse(offsetMatch.Groups[2].Value, CultureInfo.InvariantCulture);
                     offset = new TimeSpan(offsetHours, offsetMinutes, 0);
+                    if (timezone[0] == '-')
+                    {
+                        offset = offset.Negate();
+                    }
                 }
 
                 var dateTimeParsed = new DateTimeOffset(year, month, day, hour, minute, second, offset).AddTicks(fractionTicks);
@@ -182,9 +187,11 @@ public class TrinoTypeConverters
             case TRINO_INTERVAL_DAY_TO_SECOND:
                 var intervalDs = value.ToString()!;
                 var dayToTimeSeparator = intervalDs.IndexOf(' ');
-                var days = int.Parse(intervalDs.Substring(0, dayToTimeSeparator), CultureInfo.InvariantCulture);
+                // The leading sign applies to the whole interval, and is lost from "-0" once parsed.
+                var days = Math.Abs(int.Parse(intervalDs.Substring(0, dayToTimeSeparator), CultureInfo.InvariantCulture));
                 var time = intervalDs.Substring(dayToTimeSeparator + 1);
-                return TimeSpan.ParseExact(time, _trinoTimeFormat, CultureInfo.InvariantCulture).Add(TimeSpan.FromDays(days));
+                var interval = TimeSpan.ParseExact(time, _trinoTimeFormat, CultureInfo.InvariantCulture).Add(TimeSpan.FromDays(days));
+                return intervalDs[0] == '-' ? interval.Negate() : interval;
             case TRINO_VARBINARY:
                 // convert base 64 string to byte array
                 return Convert.FromBase64String(value.ToString()!);
