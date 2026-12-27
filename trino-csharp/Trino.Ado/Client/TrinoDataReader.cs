@@ -1,3 +1,4 @@
+using System.Globalization;
 using Trino.Core;
 using Trino.Core.Types;
 using Trino.Core.Utils;
@@ -164,7 +165,7 @@ namespace Trino.Ado.Client
 
         public override decimal GetDecimal(int i)
         {
-            if (records.GetColumn(i).Type?.StartsWith("decimal") == true)
+            if (records.GetColumn(i).Type?.StartsWith("decimal", StringComparison.Ordinal) == true)
             {
                 // because Trino provides a big decimal, we must be absolutely sure it is a big decimal
                 return records.GetValue<TrinoBigDecimal>(i, ["decimal", "bigdecimal"], false).ToDecimal();
@@ -253,8 +254,8 @@ namespace Trino.Ado.Client
                     var types = typeParams.Split(',');
                     if (types.Length == 2)
                     {
-                        int.TryParse(types[0].Trim(), out precision);
-                        int.TryParse(types[1].Trim(), out scale);
+                        int.TryParse(types[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out precision);
+                        int.TryParse(types[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out scale);
                     }
                 }
                 schemaTable.Rows.Add(new object?[] { col.Name, i, col.GetColumnType(), baseType, precision, scale });

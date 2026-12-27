@@ -209,7 +209,7 @@ namespace Trino.Ado.Server
         /// <param name="restrictionValues">Optional filtering restrictions.</param>
         public override DataTable GetSchema(string collectionName, string?[]? restrictionValues)
         {
-            switch (collectionName.ToLower())
+            switch (collectionName.ToLowerInvariant())
             {
                 case "catalogs":
                     return new TrinoCommand(this, "SHOW CATALOGS")

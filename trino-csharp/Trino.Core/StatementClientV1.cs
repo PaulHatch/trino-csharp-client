@@ -45,7 +45,7 @@ internal class StatementClientV1 : AbstractClient<Statement>
     /// <summary>
     /// The default prefix for a parameterized query used when properties are provided.
     /// </summary>
-    private string ParameterizedQueryPrefix => Session.Properties.ServerType.ToLower();
+    private string ParameterizedQueryPrefix => Session.Properties.ServerType.ToLowerInvariant();
 
     /// <summary>
     /// Client capabilities is a comma separated list. Parametric datetime allows variable precision date times.

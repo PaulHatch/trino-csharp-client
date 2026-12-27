@@ -1,6 +1,7 @@
 using System;
 using System.Text.Json;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Trino.Core.Model.StatementV1;
@@ -85,27 +86,31 @@ public class TrinoTypeConverters
 
     private static object? ConvertToTrinoTypeFromJson(object value, string? trinoType, string baseType, string? typeParameters)
     {
-        switch (baseType.ToLower())
+        switch (baseType.ToLowerInvariant())
         {
             case TRINO_BIGINT:
                 // JSON parser automatically converts to long
                 return value;
             case TRINO_INTEGER:
-                return Convert.ToInt32(value);
+                return Convert.ToInt32(value, CultureInfo.InvariantCulture);
             case TRINO_SMALLINT:
-                return Convert.ToInt16(value);
+                return Convert.ToInt16(value, CultureInfo.InvariantCulture);
             case TRINO_TINYINT:
-                return Convert.ToSByte(value);
+                return Convert.ToSByte(value, CultureInfo.InvariantCulture);
             case TRINO_BOOLEAN:
                 // JSON parser automatically converts to bool
                 return value;
             case TRINO_DOUBLE:
-                // JSON parser automatically converts to double
-                return value;
+                // NaN and infinity have no JSON number form, so the server sends them as strings.
+                return value is string doubleText
+                    ? double.Parse(doubleText, NumberStyles.Float, CultureInfo.InvariantCulture)
+                    : value;
             case TRINO_REAL:
-                return Convert.ToSingle(value);
+                return value is string realText
+                    ? float.Parse(realText, NumberStyles.Float, CultureInfo.InvariantCulture)
+                    : Convert.ToSingle(value, CultureInfo.InvariantCulture);
             case TRINO_DATE:
-                return DateTime.ParseExact(value.ToString()!, _trinoDateFormat, null, System.Globalization.DateTimeStyles.None);
+                return DateTime.ParseExact(value.ToString()!, _trinoDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None);
             case TRINO_DECIMAL:
                 return new TrinoBigDecimal(value.ToString()!);
             case TRINO_CHAR:
@@ -118,12 +123,12 @@ public class TrinoTypeConverters
             case TRINO_VARCHAR:
                 return value.ToString();
             case TRINO_TIME:
-                return TimeSpan.ParseExact(value.ToString()!, _trinoTimeFormat, null);
+                return TimeSpan.ParseExact(value.ToString()!, _trinoTimeFormat, CultureInfo.InvariantCulture);
             case TRINO_TIME_WITH_TIME_ZONE:
                 // No time with time zone in C#
                 return value.ToString();
             case TRINO_TIMESTAMP:
-                return DateTime.Parse(value.ToString()!);
+                return DateTime.Parse(value.ToString()!, CultureInfo.InvariantCulture);
             case TRINO_TIMESTAMP_WITH_TIME_ZONE:
                 // custom parsing to handle fractional seconds
                 var timestampParts = _trinoTimestampWithTimezoneFormat.Match(value.ToString()!);
@@ -132,13 +137,13 @@ public class TrinoTypeConverters
                     throw new TrinoException($"Could not parse timestamp with time zone: {value}");
                 }
 
-                var year = Convert.ToInt32(timestampParts.Groups[1].Value);
-                var month = Convert.ToInt32(timestampParts.Groups[2].Value);
-                var day = Convert.ToInt32(timestampParts.Groups[3].Value);
-                var hour = Convert.ToInt32(timestampParts.Groups[4].Value);
-                var minute = Convert.ToInt32(timestampParts.Groups[5].Value);
-                var second = Convert.ToInt32(timestampParts.Groups[6].Value);
-                var fraction = string.IsNullOrEmpty(timestampParts.Groups[8].Value) ? 0 : Convert.ToInt32(timestampParts.Groups[8].Value);
+                var year = int.Parse(timestampParts.Groups[1].Value, CultureInfo.InvariantCulture);
+                var month = int.Parse(timestampParts.Groups[2].Value, CultureInfo.InvariantCulture);
+                var day = int.Parse(timestampParts.Groups[3].Value, CultureInfo.InvariantCulture);
+                var hour = int.Parse(timestampParts.Groups[4].Value, CultureInfo.InvariantCulture);
+                var minute = int.Parse(timestampParts.Groups[5].Value, CultureInfo.InvariantCulture);
+                var second = int.Parse(timestampParts.Groups[6].Value, CultureInfo.InvariantCulture);
+                var fraction = string.IsNullOrEmpty(timestampParts.Groups[8].Value) ? 0 : int.Parse(timestampParts.Groups[8].Value, CultureInfo.InvariantCulture);
                 // convert fraction to ticks, a tick is 100 nanoseconds
                 // Which is 7 digits of precision
                 if (timestampParts.Groups[8].Value.Length > 7)
@@ -157,8 +162,8 @@ public class TrinoTypeConverters
                     {
                         throw new TrinoException($"Could not parse timezone in timestamp: {value}");
                     }
-                    var offsetHours = Convert.ToInt32(offsetMatch.Groups[1].Value);
-                    var offsetMinutes = Convert.ToInt32(offsetMatch.Groups[2].Value);
+                    var offsetHours = int.Parse(offsetMatch.Groups[1].Value, CultureInfo.InvariantCulture);
+                    var offsetMinutes = int.Parse(offsetMatch.Groups[2].Value, CultureInfo.InvariantCulture);
                     offset = new TimeSpan(offsetHours, offsetMinutes, 0);
                 }
 
@@ -169,17 +174,17 @@ public class TrinoTypeConverters
                 var isNegative = intervalYm.StartsWith("-", StringComparison.Ordinal);
                 var yearMonth = isNegative ? intervalYm.Substring(1) : intervalYm;
                 var separator = yearMonth.IndexOf('-');
-                var years = Convert.ToInt32(yearMonth.Substring(0, separator));
-                var months = Convert.ToInt32(yearMonth.Substring(separator + 1));
+                var years = int.Parse(yearMonth.Substring(0, separator), CultureInfo.InvariantCulture);
+                var months = int.Parse(yearMonth.Substring(separator + 1), CultureInfo.InvariantCulture);
                 return isNegative
                     ? new TrinoIntervalYearToMonth(-years, -months)
                     : new TrinoIntervalYearToMonth(years, months);
             case TRINO_INTERVAL_DAY_TO_SECOND:
                 var intervalDs = value.ToString()!;
                 var dayToTimeSeparator = intervalDs.IndexOf(' ');
-                var days = Convert.ToInt32(intervalDs.Substring(0, dayToTimeSeparator));
+                var days = int.Parse(intervalDs.Substring(0, dayToTimeSeparator), CultureInfo.InvariantCulture);
                 var time = intervalDs.Substring(dayToTimeSeparator + 1);
-                return TimeSpan.ParseExact(time, _trinoTimeFormat, null).Add(TimeSpan.FromDays(days));
+                return TimeSpan.ParseExact(time, _trinoTimeFormat, CultureInfo.InvariantCulture).Add(TimeSpan.FromDays(days));
             case TRINO_VARBINARY:
                 // convert base 64 string to byte array
                 return Convert.FromBase64String(value.ToString()!);
@@ -203,8 +208,8 @@ public class TrinoTypeConverters
             return;
         }
 
-        var typeParametersIndex = trinoType.IndexOf("(");
-        var typeParametersIndexEnd = trinoType.LastIndexOf(")");
+        var typeParametersIndex = trinoType.IndexOf('(');
+        var typeParametersIndexEnd = trinoType.LastIndexOf(')');
         baseType = typeParametersIndex != -1 && typeParametersIndexEnd != -1
             ? trinoType.Substring(0, typeParametersIndex) + trinoType.Substring(typeParametersIndexEnd + 1, trinoType.Length - typeParametersIndexEnd - 1)
             : trinoType;
@@ -215,7 +220,7 @@ public class TrinoTypeConverters
     {
         GetNestedTypes(trinoType.Type, out var baseType, out var typeParameters);
 
-        switch (baseType.ToLower())
+        switch (baseType.ToLowerInvariant())
         {
             case TRINO_BIGINT:
                 return typeof(long);

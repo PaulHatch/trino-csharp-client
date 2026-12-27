@@ -1,3 +1,4 @@
+using System.Globalization;
 using Trino.Core.Auth;
 using Trino.Ado.Server;
 
@@ -176,5 +177,30 @@ public class ConnectionStringTests
 
         // verify the connection string can be regenerated
         Assert.IsNotNull(connection.ConnectionString);
+    }
+
+    [TestMethod]
+    [DataRow("de-DE")]
+    [DataRow("tr-TR")]
+    public void ParsingDoesNotDependOnCurrentCulture(string cultureName)
+    {
+        var original = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo(cultureName);
+        try
+        {
+            var connection = new TrinoConnection
+            {
+                ConnectionString = "HOST=host.trino.com;PORT=8080;CLIENTINFO=info;ClientRequestTimeout=1.5",
+            };
+            var properties = connection.ConnectionSession.Properties;
+
+            Assert.AreEqual(8080, properties.Server?.Port);
+            Assert.AreEqual("info", properties.ClientInfo);
+            Assert.AreEqual(TimeSpan.FromSeconds(1.5), properties.ClientRequestTimeout);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
     }
 }

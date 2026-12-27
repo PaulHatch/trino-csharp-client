@@ -1,3 +1,4 @@
+using System.Globalization;
 using Trino.Core;
 using Trino.Core.Auth;
 
@@ -60,7 +61,7 @@ namespace Trino.Ado.Utilities
             { ClientInfoProperty, new PropertyHandler((session) => session.ClientInfo, (session, value) => session.ClientInfo = value) },
             { ClientTagsProperty, new PropertyHandler((session) => string.Join(",", session.ClientTags), (session, value) => session.ClientTags =
                 [..value.Split(',')]) },
-            { ClientRequestTimeoutProperty, new PropertyHandler((session) => session.ClientRequestTimeout.HasValue ? session.ClientRequestTimeout.Value.TotalSeconds.ToString() : null, (session, value) => session.ClientRequestTimeout = TimeSpan.FromSeconds(double.Parse(value))) },
+            { ClientRequestTimeoutProperty, new PropertyHandler((session) => session.ClientRequestTimeout?.TotalSeconds.ToString(CultureInfo.InvariantCulture), (session, value) => session.ClientRequestTimeout = TimeSpan.FromSeconds(double.Parse(value, CultureInfo.InvariantCulture))) },
             { CompressionDisabledProperty, new PropertyHandler((session) => (session.CompressionDisabled).ToString(), (session, value) => session.CompressionDisabled = bool.Parse(value)) },
             { TransactionIdProperty, new PropertyHandler((session) => session.TransactionId, (session, value) => session.TransactionId = value) },
             { TraceTokenProperty, new PropertyHandler((session) => session.TraceToken, (session, value) => session.TraceToken = value) },
@@ -117,7 +118,7 @@ namespace Trino.Ado.Utilities
 
             if (connectionStringProperties.TryGetValue(PortProperty, out var portValue))
             {
-                if (!int.TryParse(portValue, out var result))
+                if (!int.TryParse(portValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var result))
                 {
                     throw new ArgumentException($"{PortProperty} connection string property must be an integer.");
                 }
@@ -199,9 +200,9 @@ namespace Trino.Ado.Utilities
         private static bool TrySetSessionProperty(ClientSessionProperties sessionProperties, string key, object? value)
         {
             if (value == null) return false;
-            if (_propertyHandlers.ContainsKey(key.ToLower()))
+            if (_propertyHandlers.ContainsKey(key.ToLowerInvariant()))
             {
-                _propertyHandlers[key.ToLower()].Deserializer.Invoke(sessionProperties, value.ToString()!);
+                _propertyHandlers[key.ToLowerInvariant()].Deserializer.Invoke(sessionProperties, value.ToString()!);
                 return true;
             }
             return false;

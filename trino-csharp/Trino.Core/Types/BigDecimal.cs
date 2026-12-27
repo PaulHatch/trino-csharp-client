@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Numerics;
 
 namespace Trino.Core.Types;
@@ -21,14 +22,14 @@ public struct TrinoBigDecimal
 
         // Detect sign explicitly
         sign = value.StartsWith("-", StringComparison.Ordinal) ? -1 : 1;
-        if (value.StartsWith("+") || value.StartsWith("-"))
+        if (value[0] is '+' or '-')
         {
             value = value.Substring(1);
         }
 
         var parts = value.Split('.');
-        integerPart = BigInteger.Parse(parts[0]);
-        fractionalPart = parts.Length > 1 ? BigInteger.Parse(parts[1]) : BigInteger.Zero;
+        integerPart = BigInteger.Parse(parts[0], CultureInfo.InvariantCulture);
+        fractionalPart = parts.Length > 1 ? BigInteger.Parse(parts[1], CultureInfo.InvariantCulture) : BigInteger.Zero;
         scale = parts.Length > 1 ? parts[1].Length : 0;
 
         Validate();
@@ -54,8 +55,8 @@ public struct TrinoBigDecimal
     public override string ToString()
     {
         var core = scale > 0
-            ? $"{integerPart}.{fractionalPart.ToString().PadLeft(scale, '0')}"
-            : integerPart.ToString();
+            ? $"{integerPart.ToString(CultureInfo.InvariantCulture)}.{fractionalPart.ToString(CultureInfo.InvariantCulture).PadLeft(scale, '0')}"
+            : integerPart.ToString(CultureInfo.InvariantCulture);
         return sign < 0 ? "-" + core : core;
     }
 

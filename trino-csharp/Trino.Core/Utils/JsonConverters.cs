@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -19,7 +20,7 @@ public class NaNHandlingDoubleConverter : JsonConverter<double>
                 return double.NaN;
             }
 
-            return double.TryParse(stringValue, out var result)
+            return double.TryParse(stringValue, NumberStyles.Float, CultureInfo.InvariantCulture, out var result)
                 ? result
                 : throw new JsonException($"Unable to convert \"{stringValue}\" to double.");
         }
