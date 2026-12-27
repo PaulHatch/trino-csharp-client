@@ -1,4 +1,3 @@
-using System;
 using Trino.Core.Utils;
 
 namespace Trino.Core;
@@ -14,12 +13,12 @@ public class ClientSelectedRole
     }
 
     public Type RoleType { get; }
-    public string Role { get; }
+    public string? Role { get; }
 
-    public ClientSelectedRole(Type roleType, string role)
+    public ClientSelectedRole(Type roleType, string? role = null)
     {
         RoleType = roleType.IsNullArgument("roletype");
-        Role = role.IsNullArgument("role");
+        Role = string.IsNullOrEmpty(role) ? null : role;
     }
 
     public override bool Equals(object? o)
@@ -38,7 +37,7 @@ public class ClientSelectedRole
 
     public override int GetHashCode()
     {
-        return RoleType.GetHashCode() ^ Role.GetHashCode();
+        return RoleType.GetHashCode() ^ (Role?.GetHashCode() ?? 0);
     }
 
     public ClientSelectedRole Clone()
@@ -46,5 +45,9 @@ public class ClientSelectedRole
         return new ClientSelectedRole(RoleType, Role);
     }
 
-    public override string ToString() => $"{RoleType}:{{{Role}}}";
+    /// <summary>
+    /// Formats the role as the Trino server parses it from the role header: the type, followed by the role name in
+    /// braces only when one is set.
+    /// </summary>
+    public override string ToString() => Role == null ? RoleType.ToString() : $"{RoleType}{{{Role}}}";
 }
