@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using System.Text;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Trino.Core.Utils;
@@ -25,36 +25,9 @@ public class TrinoFunction
 
     protected virtual string BuildFunctionStatement()
     {
-        var stringBuilder = new StringBuilder();
-        if (!string.IsNullOrEmpty(catalog))
-        {
-            stringBuilder.Append(catalog);
-            stringBuilder.Append(".");
-        }
-        stringBuilder.Append(functionName);
-        stringBuilder.Append("(");
+        var name = string.IsNullOrEmpty(catalog) ? functionName : $"{catalog}.{functionName}";
+        var arguments = parameters.Select(parameter => new QueryParameter(parameter).SqlExpressionValue);
 
-        for (var i = 0; i < parameters.Count; i++)
-        {
-            if (i > 0)
-            {
-                stringBuilder.Append(", ");
-            }
-
-            // if parameter is a digit, do not quote it
-            if (parameters[i] is int || parameters[i] is long || parameters[i] is float || parameters[i] is double)
-            {
-                stringBuilder.Append(parameters[i]);
-            }
-            else
-            {
-                stringBuilder.Append("'");
-                stringBuilder.Append(parameters[i]);
-                stringBuilder.Append("'");
-            }
-        }
-        stringBuilder.Append(")");
-
-        return stringBuilder.ToString();
+        return $"{name}({string.Join(", ", arguments)})";
     }
 }
